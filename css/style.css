@@ -1,0 +1,212 @@
+/* ============================================================
+   摸金行动 · 复古像素风样式
+   ============================================================ */
+:root {
+  --bg: #0b0f0a;
+  --ink: #1b241a;
+  --panel: #121a10;
+  --panel2: #1b2a17;
+  --line: #3c5a33;
+  --line2: #6f9c50;
+  --text: #cfe6b8;
+  --dim: #86a06f;
+  --gold: #e7c86a;
+  --danger: #d0503c;
+  --accent: #76c442;
+  --blue: #6db2c9;
+  --pink: #d98bb0;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: radial-gradient(circle at 50% 20%, #141d10 0%, #050704 75%);
+  color: var(--text);
+  font-family: "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 舞台：锁定 16:9，随窗口自适应 */
+#stage {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100vw, 177.78vh);
+  height: min(56.25vw, 100vh);
+  background: #000;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 4px #232d1c, 0 0 40px #000 inset, 0 0 60px #0006;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 通用屏幕层 */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5%;
+  background:
+    linear-gradient(rgba(4, 7, 3, 0.82), rgba(4, 7, 3, 0.9)),
+    repeating-linear-gradient(0deg, #0c120a 0 2px, #0a0f08 2px 4px);
+  z-index: 10;
+  animation: fade .18s steps(3);
+}
+.screen.show { display: flex; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.panel {
+  width: min(88%, 640px);
+  background: var(--panel);
+  border: 3px solid var(--line);
+  box-shadow:
+    0 0 0 3px #0a0f08,
+    inset 0 0 0 2px #22301b,
+    0 8px 0 #00000055;
+  padding: 18px 20px 16px;
+  max-height: 96%;
+  overflow: auto;
+}
+.panel.wide { width: min(94%, 860px); }
+
+.title {
+  margin: 0 0 2px;
+  text-align: center;
+  font-size: clamp(22px, 4.6vw, 44px);
+  letter-spacing: .18em;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 #000, 0 0 18px #b9902055;
+}
+.subtitle {
+  margin: 0 0 14px;
+  text-align: center;
+  color: var(--dim);
+  letter-spacing: .32em;
+  font-size: clamp(9px, 1.35vw, 13px);
+}
+.h2 {
+  margin: 0 0 12px;
+  font-size: clamp(14px, 2.4vw, 22px);
+  color: var(--gold);
+  letter-spacing: .1em;
+  text-shadow: 2px 2px 0 #000;
+  border-bottom: 2px dashed var(--line); padding-bottom: 8px;
+}
+.h3 {
+  margin: 0 0 8px;
+  font-size: clamp(11px, 1.7vw, 15px);
+  color: var(--line2);
+  letter-spacing: .08em;
+}
+.meta {
+  text-align: center;
+  color: var(--dim);
+  font-size: clamp(8px, 1.3vw, 12px);
+  margin: 14px 0 0;
+}
+.meta span { color: var(--gold); }
+
+.menu { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.menu.row { flex-direction: row; justify-content: space-between; }
+.menu.row .btn { flex: 1; }
+
+.btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: clamp(10px, 1.65vw, 15px);
+  letter-spacing: .12em;
+  color: var(--text);
+  background: var(--panel2);
+  border: 2px solid var(--line);
+  padding: 9px 14px;
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: inset 0 0 0 2px #0e150a, 0 3px 0 #00000066;
+  transition: transform .05s steps(1);
+}
+.btn:hover { background: #24361c; border-color: var(--line2); color: #fff; }
+.btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #0e150a; }
+.btn.primary { background: #2c4a1e; border-color: var(--accent); color: #eafbd6; }
+.btn.primary:hover { background: #3a6127; }
+
+/* 卡片选择 */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cards { display: flex; flex-direction: column; gap: 8px; }
+.mode-cards { flex-direction: row; }
+.mode-cards .card { flex: 1; }
+
+.card {
+  cursor: pointer;
+  border: 2px solid var(--line);
+  background: #0e1509;
+  padding: 8px 10px;
+  display: flex; align-items: center; gap: 10px;
+  color: var(--dim);
+}
+.card:hover { border-color: var(--line2); color: var(--text); }
+.card.sel { border-color: var(--gold); background: #1d2410; color: #fff; box-shadow: inset 0 0 0 2px #3a2d10; }
+.card canvas { image-rendering: pixelated; background: #060903; border: 1px solid #22301b; }
+.card .cname { font-size: clamp(10px, 1.5vw, 14px); letter-spacing: .06em; color: inherit; }
+.card .ctag { font-size: clamp(7px, 1.1vw, 11px); color: var(--dim); display: block; margin-top: 2px; }
+.card.sel .ctag { color: var(--gold); }
+
+.detail {
+  margin-top: 12px;
+  border: 2px dashed var(--line);
+  background: #0a1108;
+  padding: 10px 12px;
+  font-size: clamp(8px, 1.35vw, 12.5px);
+  line-height: 1.7;
+  color: var(--dim);
+  min-height: 64px;
+}
+.detail b { color: var(--gold); }
+.detail .k { color: var(--blue); }
+.detail .warn { color: var(--danger); }
+.detail .good { color: var(--accent); }
+
+/* 匹配进度 */
+.bar { height: 14px; border: 2px solid var(--line); background: #0a1108; margin: 6px 0 12px; }
+.bar > i { display: block; height: 100%; width: 0%; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, #4d8a2c 8px 16px); }
+.logs {
+  list-style: none; margin: 0; padding: 0;
+  font-size: clamp(8px, 1.3vw, 12px); color: var(--dim);
+  height: 118px; overflow: hidden;
+}
+.logs li { padding: 1px 0; }
+.logs li b { color: var(--gold); }
+
+/* 结算 */
+.result-grid {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+  font-size: clamp(9px, 1.5vw, 14px);
+  border: 2px dashed var(--line); background: #0a1108; padding: 12px;
+}
+.result-grid .v { color: var(--gold); text-align: right; }
+.result-grid .v.win { color: var(--accent); }
+.result-grid .v.lose { color: var(--danger); }
+
+/* 帮助 */
+.help-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+  font-size: clamp(8px, 1.35vw, 12.5px); color: var(--dim); line-height: 1.7;
+}
+.help-grid b { color: var(--gold); }
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line); }
+::-webkit-scrollbar-track { background: #0a1108; }
