@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>摸金行动 · Mojin Action</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 舞台：固定 16:9，内部为低分辨率像素画布，CSS 放大 + 最近邻取样 -->
+  <div id="stage">
+    <canvas id="game" width="480" height="270"></canvas>
+    <!-- CRT 屏幕质感层：扫描线 + 暗角（不拦截交互） -->
+    <div class="crt" aria-hidden="true"></div>
+
+    <!-- ===================== 主菜单 ===================== -->
+    <section class="screen show" id="screen-main">
+      <div class="panel">
+        <h1 class="title">摸金行动</h1>
+        <p class="subtitle">MOJIN&nbsp;ACTION · 长弓溪谷</p>
+        <div class="menu">
+          <button class="btn primary" data-action="to-loadout">开始行动</button>
+          <button class="btn" data-action="show-help">操作说明</button>
+          <button class="btn" data-action="clear-save">清空存档</button>
+        </div>
+        <p class="meta">已累计战术资产：<span id="meta-assets">0</span> · 撤离成功：<span id="meta-extracts">0</span> 次</p>
+      </div>
+    </section>
+
+    <!-- ===================== 装备选择：刀具 + 角色 ===================== -->
+    <section class="screen" id="screen-loadout">
+      <div class="panel wide">
+        <h2 class="h2">装备整备</h2>
+        <div class="cols">
+          <div class="col">
+            <h3 class="h3">近战刀具</h3>
+            <div class="cards" id="knife-cards"></div>
+          </div>
+          <div class="col">
+            <h3 class="h3">行动干员</h3>
+            <div class="cards" id="agent-cards"></div>
+          </div>
+        </div>
+        <div class="detail" id="loadout-detail"></div>
+        <div class="menu row">
+          <button class="btn" data-action="back-main">返回</button>
+          <button class="btn primary" data-action="to-mode">下一步</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 行动模式选择 ===================== -->
+    <section class="screen" id="screen-mode">
+      <div class="panel wide">
+        <h2 class="h2">选择行动模式</h2>
+        <div class="cards mode-cards" id="mode-cards"></div>
+        <div class="detail" id="mode-detail"></div>
+        <div class="menu row">
+          <button class="btn" data-action="back-loadout">返回</button>
+          <button class="btn primary" data-action="to-matching">进入匹配</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 随机匹配 ===================== -->
+    <section class="screen" id="screen-matching">
+      <div class="panel">
+        <h2 class="h2">随机匹配中</h2>
+        <p class="subtitle" id="matching-mode">模式</p>
+        <div class="bar"><i id="matching-bar"></i></div>
+        <ul class="logs" id="matching-logs"></ul>
+      </div>
+    </section>
+
+    <!-- ===================== 暂停 ===================== -->
+    <section class="screen" id="screen-pause">
+      <div class="panel">
+        <h2 class="h2">行动暂停</h2>
+        <div class="menu">
+          <button class="btn primary" data-action="resume">继续行动</button>
+          <button class="btn" data-action="show-help">操作说明</button>
+          <button class="btn" data-action="abort">放弃并撤离</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 结算 ===================== -->
+    <section class="screen" id="screen-result">
+      <div class="panel">
+        <h2 class="h2" id="result-title">行动结束</h2>
+        <div class="result-grid" id="result-grid"></div>
+        <div class="menu">
+          <button class="btn primary" data-action="again">再来一局</button>
+          <button class="btn" data-action="back-main">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 操作说明弹层 ===================== -->
+    <section class="screen" id="screen-help">
+      <div class="panel wide">
+        <h2 class="h2">操作说明</h2>
+        <div class="help-grid">
+          <div><b>W A S D</b> 移动（面向随移动方向）</div>
+          <div><b>鼠标</b> 瞄准 / 决定技能朝向</div>
+          <div><b>J</b> 攻击　<b>K</b> 防御</div>
+          <div><b>L</b> 处决（对眩晕/濒死敌人）</div>
+          <div><b>Q</b> 技能一　<b>E</b> 技能二</div>
+          <div><b>F</b> 搜刮保险箱 / 撤离</div>
+          <div><b>R</b> 切换视角　<b>M</b> 小地图</div>
+          <div><b>Shift</b> 疾跑　<b>ESC</b> 暂停</div>
+        </div>
+        <p class="meta">目标：搜刮随机分配的保险点位，带着战利品抵达撤离点。</p>
+        <div class="menu"><button class="btn primary" data-action="close-help">明白</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/pixels.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
