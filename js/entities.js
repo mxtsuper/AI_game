@@ -92,7 +92,7 @@ class Entity {
 
   draw(ctx) {
     const img = Pixels.getChar(this.spriteKind, this.dir, this.pose, this.poseFrame);
-    const dx = Math.round(this.x - 8), dy = Math.round(this.y - 19);
+    const dx = Math.round(this.x - Pixels.ANCHOR.x), dy = Math.round(this.y - Pixels.ANCHOR.y);
     if (this.dead) { ctx.globalAlpha = 0.8; }
     ctx.drawImage(img, dx, dy);
     if (this.dead) ctx.globalAlpha = 1;

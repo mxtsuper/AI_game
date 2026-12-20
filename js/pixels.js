@@ -4,7 +4,13 @@
    预渲染到离屏 canvas 缓存后按整数贴图，保证纯像素观感。
    ============================================================ */
 const Pixels = (function () {
-  const CW = 16, CH = 22;          // 角色精灵画布尺寸
+  // 人物本体盒尺寸 16×22；四周额外留白，容纳挥举的长刀，避免刀锋被裁切
+  const BW = 16, BH = 22;
+  const PADL = 20, PADR = 20, PADT = 14, PADB = 2;
+  const CW = BW + PADL + PADR;     // 56
+  const CH = BH + PADT + PADB;     // 38
+  const ANCHOR = { x: PADL + 8, y: PADT + 19 };   // 双脚落点（画布坐标）
+  const BODY = { x: PADL, y: PADT, w: BW, h: BH };
   const TILE = CONFIG.Render.TILE; // 16
 
   /* ---------- 工具 ---------- */
@@ -65,25 +71,33 @@ const Pixels = (function () {
   /* ---------- 调色板 ---------- */
   const PAL = {
     rex: {
-      skin: '#e6b888', skinSh: '#c08753', hair: '#2a2016', eye: '#12100c',
-      top: '#5f6d34', topSh: '#3e4a1f', topHi: '#7c8c44', pants: '#3c4a2a', pantsSh: '#26301a',
-      boot: '#241c14', bootHi: '#3a2c1e', accent: '#c94f3a', outline: '#151009'
+      skin: '#e6b888', skinSh: '#c08753', hair: '#2a2016', hairHi: '#4a3a26', eye: '#12100c',
+      top: '#5f6d34', topSh: '#39451c', topHi: '#7c8c44', pants: '#3c4a2a', pantsSh: '#26301a',
+      vest: '#2f3a1c', strap: '#9c8850', belt: '#e7c86a', accent: '#c94f3a',
+      glove: '#2a2622', gloveHi: '#474038',
+      boot: '#241c14', bootHi: '#3a2c1e', outline: '#151009'
     },
     coat: {
-      skin: '#eccaa2', skinSh: '#c99e74', hair: '#4a3a2a', eye: '#12100c',
-      top: '#bda672', topSh: '#8b7448', topHi: '#d8c48e', pants: '#414a60', pantsSh: '#2b3242',
-      boot: '#221c16', bootHi: '#3a3026', accent: '#6db2c9', outline: '#141009'
+      skin: '#eccaa2', skinSh: '#c99e74', hair: '#4a3a2a', hairHi: '#6a5640', eye: '#12100c',
+      top: '#bda672', topSh: '#877245', topHi: '#d8c48e', pants: '#414a60', pantsSh: '#2b3242',
+      vest: '#7a6440', strap: '#c9b98a', belt: '#e7c86a', accent: '#6db2c9',
+      glove: '#33302a', gloveHi: '#4f4b42',
+      boot: '#221c16', bootHi: '#3a3026', outline: '#141009'
     },
     ally_rex: null, ally_coat: null,
     foe: {
-      skin: '#c69a6e', skinSh: '#a2764f', hair: '#181818', eye: '#d0503c',
-      top: '#4a3a3a', topSh: '#2f2424', topHi: '#635050', pants: '#2a2a2e', pantsSh: '#191919',
-      boot: '#171310', bootHi: '#2c241c', accent: '#d0503c', outline: '#0b0906'
+      skin: '#c69a6e', skinSh: '#a2764f', hair: '#181818', hairHi: '#333333', eye: '#d0503c',
+      top: '#4a3a3a', topSh: '#2b2121', topHi: '#635050', pants: '#2a2a2e', pantsSh: '#191919',
+      vest: '#2f2222', strap: '#5a3a3a', belt: '#c9a25f', accent: '#d0503c',
+      glove: '#26201c', gloveHi: '#3a322c',
+      boot: '#171310', bootHi: '#2c241c', outline: '#0b0906'
     },
     elite: {
-      skin: '#b98a5e', skinSh: '#8f6742', hair: '#101010', eye: '#ff5a44',
-      top: '#3b4247', topSh: '#262b2f', topHi: '#525c62', pants: '#2d3237', pantsSh: '#1c2024',
-      boot: '#141414', bootHi: '#2a2a2a', accent: '#ff8a4a', outline: '#07080a'
+      skin: '#b98a5e', skinSh: '#8f6742', hair: '#101010', hairHi: '#2a2a2a', eye: '#ff5a44',
+      top: '#3b4247', topSh: '#22282d', topHi: '#525c62', pants: '#2d3237', pantsSh: '#1c2024',
+      vest: '#1e2429', strap: '#5a6772', belt: '#ffb347', accent: '#ff8a4a',
+      glove: '#20262b', gloveHi: '#39424a',
+      boot: '#141414', bootHi: '#2a2a2a', outline: '#07080a'
     }
   };
   PAL.ally_rex = Object.assign({}, PAL.rex, { accent: '#7fd0ff', outline: '#0c1a22' });
@@ -92,29 +106,66 @@ const Pixels = (function () {
   /* ---------- 刀具视觉样式 ---------- */
   const KNIVES = {
     reshape: {           // 重塑系列：琥珀金短刃，回旋连招
-      blade: '#e7c86a', edge: '#fff2c4', handle: '#8a5a2a', clade: '#b9913a',
-      glow: '#ffd873', length: 8, arc: [2.5, 5.9], arcColor: '#ffd873', arcCore: '#fff2c4'
+      blade: '#e7c86a', edge: '#fff7d8', spine: '#9c7624', handle: '#8a5a2a', clade: '#b9913a',
+      guard: '#b9913a', fuller: '#c39a30', grip: '#5c3d1e',
+      glow: '#ffd873', length: 10, arc: [2.5, 5.9], arcColor: '#ffd873', arcCore: '#fff2c4'
     },
     blackmerchant: {     // 黑商系列：黑铁长刃，突刺斩杀
-      blade: '#41474f', edge: '#d0503c', handle: '#191919', clade: '#0e0e0e',
-      glow: '#d0503c', length: 11, arc: [2.2, 6.2], arcColor: '#d0503c', arcCore: '#ff8a6a'
+      blade: '#4a515a', edge: '#d0503c', spine: '#0b0d10', handle: '#191919', clade: '#0e0e0e',
+      guard: '#0e0e0e', fuller: '#333941', grip: '#0e0e0e',
+      glow: '#d0503c', length: 13, arc: [2.2, 6.2], arcColor: '#d0503c', arcCore: '#ff8a6a'
     }
   };
 
   /* ---------- 角色绘制 ---------- */
+  // 刀具：柄尾配重 + 缠绕握柄 + 十字护手 + 带血槽的刀身 + 寒光刃口
   function knife(ctx, style, x, y, angle) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     const L = style.length;
-    px(ctx, -2, -1, 3, 3, style.handle);           // 刀柄
-    px(ctx, -2, -1, 3, 1, style.clade);
-    px(ctx, 0, -1, 1, 3, style.clade);
-    px(ctx, 1, -1, L, 3, style.blade);             // 刀身
-    px(ctx, 1, -1, L, 1, style.edge);              // 刀刃高光
-    px(ctx, L, -1, 2, 1, style.edge);              // 刀尖
-    px(ctx, 1, 1, L, 1, 'rgba(0,0,0,0.28)');       // 刀背阴影
+    const B = style.blade, E = style.edge, S = style.spine, C = style.clade, H = style.handle, G = style.guard, F = style.fuller;
+
+    // 柄尾配重球
+    px(ctx, -6, -1, 2, 3, C);
+    px(ctx, -6, -1, 2, 1, B);
+    // 缠绕握柄（三道缠绳）
+    px(ctx, -4, -1, 4, 3, H);
+    px(ctx, -4, -1, 4, 1, C);
+    px(ctx, -3, 0, 1, 1, style.grip);
+    px(ctx, -2, 0, 1, 1, style.grip);
+    px(ctx, -1, 0, 1, 1, style.grip);
+    // 十字护手
+    px(ctx, 0, -2, 2, 5, G);
+    px(ctx, 0, -2, 2, 1, E);
+    px(ctx, 0, 3, 2, 1, 'rgba(0,0,0,0.45)');
+    // 刀身：上缘寒光刃 / 中段刀面 / 血槽 / 刀背暗面，形成立体斜面
+    px(ctx, 2, -2, L, 4, B);                         // 刀面
+    px(ctx, 2, -2, L, 1, E);                         // 上缘刃口
+    px(ctx, 3, 0, L - 2, 1, F);                      // 中段血槽
+    px(ctx, 2, 1, L, 1, S);                          // 刀背
+    px(ctx, 3, -1, 2, 1, 'rgba(255,255,255,0.55)');  // 近护手反光
+    // 刀尖：逐级收窄成锋
+    px(ctx, 2 + L, -2, 2, 3, B);
+    px(ctx, 2 + L, -2, 2, 1, E);
+    px(ctx, 2 + L + 2, -1, 2, 2, B);
+    px(ctx, 2 + L + 2, -1, 2, 1, E);
+    px(ctx, 2 + L + 4, -1, 1, 1, '#ffffff');         // 刀尖寒光
     ctx.restore();
+  }
+
+  // 刀具图标（装备卡片展示用）：复用 knife() 并按整数倍放大，保持像素锐利
+  function knifeIcon(id, scale) {
+    scale = scale || 2;
+    const key = 'kicon_' + id + '_' + scale;
+    if (fxCache[key]) return fxCache[key];
+    const c = nc(28 * scale, 9 * scale), ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.scale(scale, scale);
+    ctx.translate(8, 5);
+    knife(ctx, KNIVES[id] || KNIVES.reshape, 0, 0, 0);
+    fxCache[key] = c;
+    return c;
   }
 
   function drawFigure(ctx, pal, mode, rig, style) {
@@ -123,17 +174,23 @@ const Pixels = (function () {
     const ty = 8 + (rig.torsoY || 0);
 
     // 落地影子
-    px(ctx, 3, CH - 2, 10, 2, 'rgba(0,0,0,0.30)');
-    px(ctx, 5, CH - 2, 6, 1, 'rgba(0,0,0,0.35)');
+    px(ctx, 3, BH - 2, 10, 2, 'rgba(0,0,0,0.30)');
+    px(ctx, 5, BH - 2, 6, 1, 'rgba(0,0,0,0.35)');
 
     // 腿
     const fL = rig.footL, fR = rig.footR;
     line(ctx, 6, ty + 6, fL.x, fL.y - 1, pal.pants, 3);
-    line(ctx, 10, ty + 6, fR.x, fR.y - 1, pal.pants, 3);
+    line(ctx, 10, ty + 6, fR.x, fR.y - 1, pal.pantsSh, 3);
+    // 护膝
+    px(ctx, fL.x, fL.y - 5, 3, 2, pal.pantsSh);
+    px(ctx, fR.x, fR.y - 5, 3, 2, pal.pantsSh);
+    // 靴子（含鞋底）
     px(ctx, fL.x - 1, fL.y - 1, 3, 3, pal.boot);
     px(ctx, fR.x - 1, fR.y - 1, 3, 3, pal.boot);
     px(ctx, fL.x - 1, fL.y - 1, 3, 1, pal.bootHi);
     px(ctx, fR.x - 1, fR.y - 1, 3, 1, pal.bootHi);
+    px(ctx, fL.x - 1, fL.y + 1, 3, 1, 'rgba(0,0,0,0.45)');
+    px(ctx, fR.x - 1, fR.y + 1, 3, 1, 'rgba(0,0,0,0.45)');
 
     // 躯干（左侧亮面 / 右侧暗面 / 顶部高光 / 下摆阴影）
     px(ctx, 4, ty, 8, 7, pal.top);
@@ -141,30 +198,53 @@ const Pixels = (function () {
     px(ctx, 4, ty, 1, 7, pal.topHi);
     px(ctx, 11, ty, 1, 7, pal.topSh);
     px(ctx, 4, ty + 6, 8, 1, pal.topSh);
-    px(ctx, 5, ty + 3, 6, 1, pal.accent);          // 战术腰带
-    px(ctx, 7, ty + 1, 2, 3, pal.topSh);           // 胸带
-    if (mode === 'back') { px(ctx, 5, ty + 1, 6, 4, pal.topSh); px(ctx, 5, ty + 1, 6, 1, pal.top); px(ctx, 6, ty + 2, 4, 1, pal.accent); }
+    // 战术背心 + 斜挎带 + 胸前徽记
+    px(ctx, 5, ty + 1, 6, 3, pal.vest);
+    px(ctx, 5, ty + 1, 6, 1, pal.strap);
+    px(ctx, 6, ty + 2, 1, 3, pal.strap);
+    px(ctx, 9, ty + 3, 2, 1, pal.accent);
+    // 腰带 + 金属扣
+    px(ctx, 4, ty + 5, 8, 1, pal.topSh);
+    px(ctx, 7, ty + 5, 2, 1, pal.belt);
+    // 肩甲
+    px(ctx, 3, ty, 2, 3, pal.topSh);
+    px(ctx, 11, ty, 2, 3, pal.topSh);
+    px(ctx, 3, ty, 2, 1, pal.topHi);
+
+    if (mode === 'back') {
+      // 背面：背包与肩带
+      px(ctx, 5, ty + 1, 6, 4, pal.topSh);
+      px(ctx, 5, ty + 1, 6, 1, pal.topHi);
+      px(ctx, 7, ty + 1, 2, 4, pal.strap);
+      px(ctx, 4, ty + 5, 8, 1, pal.topSh);
+    }
 
     // 手臂
     const hL = rig.handL, hR = rig.handR;
-    line(ctx, 4, ty + 1, hL.x, hL.y, pal.top, 3);
-    line(ctx, 11, ty + 1, hR.x, hR.y, pal.top, 3);
-    px(ctx, hL.x - 1, hL.y - 1, 3, 3, pal.skin);
-    px(ctx, hR.x - 1, hR.y - 1, 3, 3, pal.skin);
-    px(ctx, hL.x - 1, hL.y - 1, 3, 1, pal.skinSh);
-    px(ctx, hR.x - 1, hR.y - 1, 3, 1, pal.skinSh);
+    line(ctx, 4, ty + 2, hL.x, hL.y, pal.top, 3);
+    line(ctx, 11, ty + 2, hR.x, hR.y, pal.top, 3);
+    // 战术手套
+    px(ctx, hL.x - 1, hL.y - 1, 3, 3, pal.glove);
+    px(ctx, hR.x - 1, hR.y - 1, 3, 3, pal.glove);
+    px(ctx, hL.x - 1, hL.y - 1, 3, 1, pal.gloveHi);
+    px(ctx, hR.x - 1, hR.y - 1, 3, 1, pal.gloveHi);
 
     // 头
     px(ctx, hx - 3, hy, 6, 5, pal.skin);
     px(ctx, hx - 3, hy, 6, 1, pal.skinSh);
     px(ctx, hx - 3, hy + 4, 6, 1, pal.skinSh);
-    px(ctx, hx - 4, hy - 2, 8, 3, pal.hair);       // 头发
-    px(ctx, hx - 4, hy - 2, 8, 1, mode === 'back' ? pal.hair : pal.hair);
+    if (mode === 'side') px(ctx, hx + 1, hy + 1, 2, 3, pal.skinSh);
+    // 头发
+    px(ctx, hx - 4, hy - 2, 8, 3, pal.hair);
+    px(ctx, hx - 4, hy - 2, 8, 1, pal.hairHi);
     px(ctx, hx - 4, hy + 1, 1, 3, pal.hair);
     px(ctx, hx + 3, hy + 1, 1, 3, pal.hair);
     if (mode === 'front') {
+      px(ctx, hx - 2, hy + 1, 2, 1, pal.hair);       // 眉
+      px(ctx, hx + 1, hy + 1, 2, 1, pal.hair);
       px(ctx, hx - 2, hy + 2, 1, 1, pal.eye);
       px(ctx, hx + 1, hy + 2, 1, 1, pal.eye);
+      px(ctx, hx - 1, hy + 3, 1, 1, pal.skinSh);     // 鼻影
     } else if (mode === 'side') {
       px(ctx, hx + 1, hy + 2, 1, 1, pal.eye);
     }
@@ -254,7 +334,9 @@ const Pixels = (function () {
     ctx.imageSmoothingEnabled = false;
     const mode = dir === 'up' ? 'back' : (dir === 'left' || dir === 'right') ? 'side' : 'front';
     const rig = rigFor(pose, frame || 0);
+    // 先镜像（左向），再平移到本体盒在原画布中的位置
     if (dir === 'left') { ctx.translate(CW, 0); ctx.scale(-1, 1); }
+    ctx.translate(PADL, PADT);
     // 手持道具
     if (pose === 'throw') rig.weapon.hold = (kind === 'coat' || kind === 'ally_coat') ? 'smoke' : 'bomb';
     if (pose === 'cast' && (kind === 'coat' || kind === 'ally_coat')) rig.weapon.hold = 'med';
@@ -640,8 +722,8 @@ const Pixels = (function () {
   function particle() { return fx('dump', 0, 2, 2, (c) => px(c, 0, 0, 2, 2, '#fff')); }
 
   return {
-    CW, CH, PAL, KNIVES,
-    getChar, tile, trans, decor, obj, slash, bomb, explosion, smoke, heal, sneeze, spark, dust, particle,
+    CW, CH, ANCHOR, BODY, PAL, KNIVES,
+    getChar, knifeIcon, tile, trans, decor, obj, slash, bomb, explosion, smoke, heal, sneeze, spark, dust, particle,
     px, line, nc
   };
 })();

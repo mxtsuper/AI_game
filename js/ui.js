@@ -76,16 +76,10 @@ const UI = {
     }
   },
   drawKnife(cv, id) {
-    const st = Pixels.KNIVES[id], ctx = cv.getContext('2d');
+    const ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
-    const s = 3, y = cv.height / 2 - 3;
-    const bx = 8;
-    Pixels.px(ctx, bx, y - 3, 5 * s * 0.4, 6, st.handle);
-    Pixels.px(ctx, bx + 6, y - 3, 3, 6, st.clade);
-    Pixels.px(ctx, bx + 9, y - 4, 12 * s / 2, 7, st.blade);
-    Pixels.px(ctx, bx + 9, y - 4, 12 * s / 2, 2, st.edge);
-    for (let i = 0; i < 24; i++) Pixels.px(ctx, bx + 9 + i * 2, y - 3, 1, 5, i % 3 === 0 ? st.clade : st.blade);
-    Pixels.px(ctx, bx + 9 + 24 * 2 - 2, y - 3, 3, 5, st.edge);
+    const img = Pixels.knifeIcon(id, 2);
+    ctx.drawImage(img, Math.round((cv.width - img.width) / 2), Math.round((cv.height - img.height) / 2));
   },
 
   /* -------------------- 干员卡片 -------------------- */
@@ -96,9 +90,11 @@ const UI = {
       const card = document.createElement('div');
       card.className = 'card' + (this.selection.agent === a.id ? ' sel' : '');
       card.dataset.id = a.id;
-      const cv = document.createElement('canvas'); cv.width = 34; cv.height = 46;
+      const cv = document.createElement('canvas'); cv.width = 72; cv.height = 56;
       const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(Pixels.getChar(a.kind, 'down', 'idle', 0), 1, 0, 32, 44);
+      // 以双脚落点为中心的紧凑取景（含抬起的弯刀），放大 2 倍保持像素锐利
+      const A = Pixels.ANCHOR;
+      ctx.drawImage(Pixels.getChar(a.kind, 'down', 'idle', 0), A.x - 12, A.y - 23, 36, 28, 0, 0, 72, 56);
       const info = document.createElement('div');
       info.innerHTML = '<span class="cname">' + a.name + '</span><span class="ctag">' + a.tag + ' · ' + a.skills.map(s => Skills[s].name).join('/') + '</span>';
       card.appendChild(cv); card.appendChild(info);
