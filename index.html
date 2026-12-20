@@ -10,6 +10,8 @@
   <!-- 舞台：固定 16:9，内部为低分辨率像素画布，CSS 放大 + 最近邻取样 -->
   <div id="stage">
     <canvas id="game" width="480" height="270"></canvas>
+    <!-- CRT 屏幕质感层：扫描线 + 暗角（不拦截交互） -->
+    <div class="crt" aria-hidden="true"></div>
 
     <!-- ===================== 主菜单 ===================== -->
     <section class="screen show" id="screen-main">

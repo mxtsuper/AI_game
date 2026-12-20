@@ -16,8 +16,23 @@ const Game = {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
+    this.buildOverlay();
     Input.init(canvas);
     requestAnimationFrame((t) => this.loop(t));
+  },
+
+  // 预生成氛围层：扫描线 + 暗角（每帧整屏叠加，营造 CRT 复古观感）
+  buildOverlay() {
+    const W = CONFIG.Render.W, H = CONFIG.Render.H;
+    const c = Pixels.nc(W, H), g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.10)';
+    for (let y = 0; y < H; y += 2) g.fillRect(0, y, W, 1);
+    const rg = g.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.82);
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(0.7, 'rgba(4,9,6,0.34)');
+    rg.addColorStop(1, 'rgba(3,6,4,0.66)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    this.overlay = c;
   },
 
   /* -------------------- 开局匹配 -------------------- */
@@ -169,6 +184,13 @@ const Game = {
       e.updateBase(dt);
     }
 
+    // 走动尘土
+    for (const e of this.entities) {
+      if (e.dead || e.pose !== 'walk') continue;
+      if (Math.random() > dt * 7) continue;
+      this.fx.push({ k: 'sprite', img: Pixels.dust(Math.floor(performance.now() / 120) % 2), x: e.x + (Math.random() - 0.5) * 4, y: e.y + 3, t: 0, ttl: 0.35, rot: 0, anchor: 'center' });
+    }
+
     Projectiles.update(dt, this);
 
     // 烟雾
@@ -206,11 +228,18 @@ const Game = {
 
   /* -------------------- 渲染 -------------------- */
   render() {
-    const ctx = this.ctx;
+    const ctx = this.ctx, W = CONFIG.Render.W, H = CONFIG.Render.H;
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // 菜单 / 匹配 / 结算：动态像素背景
+    if (this.state === 'menu' || this.state === 'matching' || this.state === 'result') {
+      this.drawMenuBg(ctx);
+      return;
+    }
+
     ctx.fillStyle = '#0a0f08';
-    ctx.fillRect(0, 0, CONFIG.Render.W, CONFIG.Render.H);
+    ctx.fillRect(0, 0, W, H);
     if (!this.mode || !this.player) return;
 
     ctx.save();
@@ -229,7 +258,69 @@ const Game = {
     this.drawFx(ctx);
     ctx.restore();
 
+    this.drawAtmosphere(ctx);
     if (this.state === 'playing' || this.state === 'paused') this.drawHUD(ctx);
+  },
+
+  // 氛围层：暖色调 + 扫描线暗角
+  drawAtmosphere(ctx) {
+    const W = CONFIG.Render.W, H = CONFIG.Render.H;
+    ctx.fillStyle = 'rgba(255,170,88,0.055)';
+    ctx.fillRect(0, 0, W, H);
+    if (this.overlay) ctx.drawImage(this.overlay, 0, 0);
+  },
+
+  // 菜单动态像素背景：暮色长弓溪谷剪影
+  drawMenuBg(ctx) {
+    const W = CONFIG.Render.W, H = CONFIG.Render.H, t = performance.now() / 1000;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1712');
+    g.addColorStop(0.5, '#15271a');
+    g.addColorStop(1, '#223a22');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // 月光
+    const mg = ctx.createRadialGradient(W * 0.72, H * 0.26, 3, W * 0.72, H * 0.26, 110);
+    mg.addColorStop(0, 'rgba(206,232,184,0.22)');
+    mg.addColorStop(1, 'rgba(206,232,184,0)');
+    ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+    Pixels.px(ctx, W * 0.72 - 7, H * 0.26 - 7, 14, 14, 'rgba(224,240,206,0.85)');
+    Pixels.px(ctx, W * 0.72 - 4, H * 0.26 - 8, 12, 16, 'rgba(180,210,164,0.30)');
+
+    // 星点 / 萤火（闪烁）
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 137 + 29) % W, y = (i * 61 + 17) % (H * 0.6);
+      const a = 0.25 + 0.6 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+      Pixels.px(ctx, x, y, 1, 1, 'rgba(206,228,182,' + a.toFixed(2) + ')');
+    }
+
+    // 远山
+    ctx.fillStyle = '#132018';
+    for (let x = 0; x < W; x++) {
+      const y = H * 0.55 - Math.sin(x * 0.014) * 16 - Math.sin(x * 0.045 + 1.3) * 8;
+      ctx.fillRect(x, y, 1, H * 0.7 - y);
+    }
+    // 近树林剪影
+    ctx.fillStyle = '#0c1710';
+    for (let x = 0; x < W; x += 3) {
+      const hh = 10 + Math.abs(Math.sin(x * 0.09 + 2.1)) * 22;
+      const y = H * 0.72 - hh;
+      ctx.fillRect(x, y, 3, H * 0.72 - y + 4);
+    }
+    // 地面
+    ctx.fillStyle = '#0a140d';
+    ctx.fillRect(0, H * 0.72, W, H * 0.28);
+    ctx.fillStyle = 'rgba(60,110,60,0.18)';
+    ctx.fillRect(0, H * 0.72, W, 2);
+
+    // 飘动的浮尘
+    for (let i = 0; i < 22; i++) {
+      const x = (i * 71 + t * 8) % W;
+      const y = H * 0.6 + ((i * 53) % (H * 0.3)) + Math.sin(t + i) * 3;
+      Pixels.px(ctx, x, y, 1, 1, 'rgba(180,210,150,0.18)');
+    }
+
+    if (this.overlay) ctx.drawImage(this.overlay, 0, 0);
   },
 
   drawSafes(ctx) {
@@ -305,95 +396,135 @@ const Game = {
   drawEntities(ctx) {
     const list = this.entities.slice().sort((a, b) => a.y - b.y);
     for (const e of list) {
+      // 脚下阵营环（增强辨识度）
+      if (!e.dead) {
+        const col = e.team === 'enemy'
+          ? (e.elite ? '#ff8a4a' : '#d0503c')
+          : (e.role === 'player' ? '#e7c86a' : '#7fd0ff');
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+        ctx.translate(e.x, e.y + 2); ctx.scale(1, 0.42);
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       e.draw(ctx);
       // 血条
       if (!e.dead && e !== this.player) {
-        const w = 18, x = e.x - w / 2, y = e.y - 22;
-        Pixels.px(ctx, x - 1, y - 1, w + 2, 4, '#000');
-        Pixels.px(ctx, x, y, w, 2, '#3a1512');
-        Pixels.px(ctx, x, y, w * Math.max(0, e.hp / e.maxHp), 2, e.team === 'enemy' ? '#d0503c' : '#76c442');
+        const w = 18, x = Math.round(e.x - w / 2), y = Math.round(e.y - 23);
+        Pixels.px(ctx, x - 1, y - 1, w + 2, 5, 'rgba(0,0,0,0.75)');
+        Pixels.px(ctx, x, y, w, 3, '#2a1512');
+        const col = e.team === 'enemy' ? '#d0503c' : '#76c442';
+        Pixels.px(ctx, x, y, w * Math.max(0, e.hp / e.maxHp), 3, col);
+        Pixels.px(ctx, x, y, w * Math.max(0, e.hp / e.maxHp), 1, e.team === 'enemy' ? '#ff8a7a' : '#a6e86a');
       }
     }
     // 玩家准星
     const p = this.player;
     if (!p.dead) {
       const mx = p.aim.x, my = p.aim.y;
+      ctx.globalAlpha = 0.9;
       ctx.strokeStyle = '#cfe6b8'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, my, 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
       Pixels.px(ctx, mx - 1, my - 1, 2, 2, '#e7c86a');
+      Pixels.px(ctx, mx - 4, my, 1, 1, '#cfe6b8'); Pixels.px(ctx, mx + 3, my, 1, 1, '#cfe6b8');
+      Pixels.px(ctx, mx, my - 4, 1, 1, '#cfe6b8'); Pixels.px(ctx, mx, my + 3, 1, 1, '#cfe6b8');
     }
   },
 
   /* -------------------- HUD -------------------- */
   drawHUD(ctx) {
     const p = this.player, U = CONFIG.UI, W = CONFIG.Render.W;
-    // 生命
-    this.bar(ctx, 8, 8, 96, 8, p.hp / p.maxHp, U.hp, U.hpBg);
-    ctx.fillStyle = U.text; ctx.font = '7px "Courier New", monospace';
-    ctx.fillText('HP ' + Math.ceil(p.hp) + '/' + p.maxHp, 10, 15);
-    // 体力
-    this.bar(ctx, 8, 18, 96, 5, p.stamina / CONFIG.Player.STAMINA, U.stamina, U.staminaBg);
-
-    // 技能
-    for (let i = 0; i < p.skills.length; i++) {
-      const s = p.skills[i], sk = Skills[s.id];
-      const x = 8 + i * 40, y = 232;
-      Pixels.px(ctx, x, y, 34, 30, '#000');
-      Pixels.px(ctx, x + 1, y + 1, 32, 28, '#0b1109');
-      Pixels.px(ctx, x + 1, y + 1, 32, 28, sk.icon + '22');
-      Pixels.px(ctx, x + 2, y + 2, 4, 4, sk.icon);
-      ctx.fillStyle = U.text; ctx.font = '7px "Courier New", monospace';
-      ctx.fillText(sk.name, x + 4, y + 20);
-      ctx.fillStyle = U.dim; ctx.fillText('[' + sk.key + ']', x + 22, y + 20);
-      if (s.timer > 0) {
-        const h = 28 * (s.timer / s.cd);
-        ctx.globalAlpha = 0.6; Pixels.px(ctx, x + 1, y + 1, 32, h, '#000'); ctx.globalAlpha = 1;
-      }
-    }
-
-    // 目标提示 / 战利品
-    const pri = GameMap.safeList.find(s => s.primary && !s.looted);
     ctx.font = '7px "Courier New", monospace';
+
+    // 左上：生命 / 体力
+    this.panel(ctx, 6, 6, 116, 28);
+    ctx.fillStyle = U.text;
+    ctx.fillText('HP ' + Math.ceil(p.hp) + ' / ' + p.maxHp, 12, 15);
+    ctx.fillStyle = U.dim;
+    ctx.fillText('STA', 12, 30);
+    this.bar(ctx, 12, 17, 104, 7, p.hp / p.maxHp, U.hp, U.hpBg);
+    this.bar(ctx, 28, 27, 88, 4, p.stamina / CONFIG.Player.STAMINA, U.stamina, U.staminaBg);
+
+    // 顶部中央：目标 / 战利品
+    this.panel(ctx, W / 2 - 104, 4, 208, 24);
+    const pri = GameMap.safeList.find(s => s.primary && !s.looted);
     ctx.fillStyle = U.gold; ctx.textAlign = 'center';
     let hint = '全部保险点位已搜刮 · 前往撤离点';
     if (pri) {
       const dx = pri.tx * 16 + 8 - p.x, dy = pri.ty * 16 + 8 - p.y;
       const arrow = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
-      hint = '目标保险点位 ' + arrow + ' ' + Math.round(Math.hypot(dx, dy) / 16) + '格';
+      hint = '目标保险点位 ' + arrow + ' ' + Math.round(Math.hypot(dx, dy) / 16) + ' 格';
     }
-    ctx.fillText(hint, W / 2, 16);
-    ctx.fillStyle = U.gold; ctx.fillText('战利品 ¥' + Math.round(p.loot), W / 2, 26);
+    ctx.fillText(hint, W / 2, 15);
+    ctx.fillStyle = U.text; ctx.fillText('战利品 ¥ ' + Math.round(p.loot), W / 2, 25);
     ctx.textAlign = 'left';
 
-    // 计时
-    ctx.fillStyle = U.text; ctx.textAlign = 'right';
-    if (this.mode.extractAlways) ctx.fillText('用时 ' + this.fmt(this.time), W - 8, 16);
+    // 右上：计时 / 视角
+    this.panel(ctx, W - 124, 6, 118, 28);
+    ctx.textAlign = 'right';
+    if (this.mode.extractAlways) { ctx.fillStyle = U.text; ctx.fillText('用时 ' + this.fmt(this.time), W - 12, 16); }
     else {
       const rem = Math.max(0, this.mode.timeLimit - this.time);
       ctx.fillStyle = rem < 30 ? U.danger : U.gold;
-      ctx.fillText('撤离倒计时 ' + this.fmt(rem), W - 8, 16);
+      ctx.fillText('撤离 ' + this.fmt(rem), W - 12, 16);
     }
-    ctx.fillStyle = U.dim; ctx.fillText('视角[' + CONFIG.Render.ZOOM_NAMES[this.cam.zi] + '] R切换', W - 8, 26);
+    ctx.fillStyle = U.dim; ctx.fillText('视角[' + CONFIG.Render.ZOOM_NAMES[this.cam.zi] + '] R', W - 12, 28);
     ctx.textAlign = 'left';
+
+    // 左下：技能槽
+    for (let i = 0; i < p.skills.length; i++) {
+      const s = p.skills[i], sk = Skills[s.id];
+      const x = 8 + i * 40, y = 232, w = 34, h = 30;
+      this.panel(ctx, x, y, w, h);
+      Pixels.px(ctx, x + 4, y + 5, 12, 12, '#060b06');
+      Pixels.px(ctx, x + 5, y + 6, 10, 10, sk.icon);
+      Pixels.px(ctx, x + 5, y + 6, 10, 3, 'rgba(255,255,255,0.28)');
+      // 技能符号
+      const sym = s.id === 'heal' ? '+' : s.id === 'bomb' ? 'o' : s.id === 'smoke' ? '*' : '~';
+      ctx.fillStyle = '#0b1109'; ctx.textAlign = 'center'; ctx.font = 'bold 7px "Courier New", monospace';
+      ctx.fillText(sym, x + 10, y + 15);
+      ctx.textAlign = 'left'; ctx.font = '7px "Courier New", monospace';
+      ctx.fillStyle = U.text; ctx.fillText(sk.name, x + 3, y + 27);
+      ctx.fillStyle = U.dim; ctx.textAlign = 'right'; ctx.fillText(sk.key, x + w - 4, y + 27); ctx.textAlign = 'left';
+      if (s.timer > 0) {
+        const hh = (h - 2) * (s.timer / s.cd);
+        ctx.globalAlpha = 0.62; Pixels.px(ctx, x + 1, y + 1, w - 2, hh, '#04070a'); ctx.globalAlpha = 1;
+      }
+    }
 
     // 小地图
     if (this.showMinimap) this.drawMinimap(ctx);
 
-    // 搜刮进度
+    // 搜刮 / 撤离进度
     if (p.interact) {
       const it = p.interact;
       const total = it.kind === 'extract' ? 2.0 : CONFIG.Player.INTERACT_TIME;
-      this.bar(ctx, W / 2 - 40, 200, 80, 8, it.t / total, U.skill, '#0b1109');
+      this.panel(ctx, W / 2 - 52, 190, 104, 26);
       ctx.fillStyle = U.text; ctx.textAlign = 'center'; ctx.font = '7px "Courier New", monospace';
-      ctx.fillText(it.kind === 'extract' ? '撤离中…' : '搜刮保险箱…', W / 2, 196);
+      ctx.fillText(it.kind === 'extract' ? '撤离中…' : '搜刮保险箱…', W / 2, 200);
+      this.bar(ctx, W / 2 - 44, 205, 88, 7, it.t / total, U.skill, '#0b1109');
       ctx.textAlign = 'left';
     }
   },
 
+  panel(ctx, x, y, w, h) {
+    ctx.fillStyle = 'rgba(7,13,7,0.74)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(60,90,51,0.95)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(x + 1, y + 1, w - 2, 1);
+  },
+
   drawMinimap(ctx) {
     const tw = 2, mw = GameMap.W * tw, mh = GameMap.H * tw;
-    const x0 = CONFIG.Render.W - mw - 8, y0 = 34;
-    Pixels.px(ctx, x0 - 2, y0 - 2, mw + 4, mh + 4, '#000');
+    const x0 = CONFIG.Render.W - mw - 8, y0 = 42;
+    this.panel(ctx, x0 - 3, y0 - 3, mw + 6, mh + 6);
     for (let ty = 0; ty < GameMap.H; ty++)
       for (let tx = 0; tx < GameMap.W; tx++) {
         const t = GameMap.get(tx, ty);
@@ -401,9 +532,9 @@ const Game = {
         Pixels.px(ctx, x0 + tx * tw, y0 + ty * tw, tw, tw, col);
       }
     // 撤离点
-    for (const e of GameMap.extractList) Pixels.px(ctx, x0 + e.tx * tw - 1, y0 + e.ty * tw - 1, 3, 3, '#76c442');
+    for (const e of GameMap.extractList) { Pixels.px(ctx, x0 + e.tx * tw - 1, y0 + e.ty * tw - 1, 3, 3, '#0d1a10'); Pixels.px(ctx, x0 + e.tx * tw - 1, y0 + e.ty * tw - 1, 3, 3, '#76c442'); }
     // 主目标保险
-    for (const s of GameMap.safeList) if (s.primary && !s.looted) Pixels.px(ctx, x0 + s.tx * tw - 1, y0 + s.ty * tw - 1, 3, 3, '#e7c86a');
+    for (const s of GameMap.safeList) if (s.primary && !s.looted) { Pixels.px(ctx, x0 + s.tx * tw - 1, y0 + s.ty * tw - 1, 3, 3, '#e7c86a'); }
     // 敌人（警觉或靠近才显示）
     for (const e of this.entities) {
       if (e.dead || e.team !== 'enemy') continue;
@@ -421,6 +552,7 @@ const Game = {
     ctx.fillStyle = '#000'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = col; ctx.fillRect(x, y, w * r, h);
+    if (r > 0) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(x, y, w * r, 1); }
   },
 
   fmt(s) {

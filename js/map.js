@@ -253,13 +253,25 @@ const GameMap = {
   },
 
   /* ---------- 渲染 ---------- */
+  // 判断某地块是否与指定地形相邻（4 向），返回方向掩码：1上 2右 4下 8左
+  _edgeMask(tx, ty, allow) {
+    let m = 0;
+    if (allow(this.get(tx, ty - 1))) m |= 1;
+    if (allow(this.get(tx + 1, ty))) m |= 2;
+    if (allow(this.get(tx, ty + 1))) m |= 4;
+    if (allow(this.get(tx - 1, ty))) m |= 8;
+    return m;
+  },
+
   render(ctx, cam) {
     const TS = 16;
     const x0 = Math.max(0, Math.floor(cam.x / TS));
     const y0 = Math.max(0, Math.floor(cam.y / TS));
     const x1 = Math.min(this.W - 1, Math.floor((cam.x + cam.w) / TS));
     const y1 = Math.min(this.H - 1, Math.floor((cam.y + cam.h) / TS));
-    // 瓦片
+    const t0 = Math.floor(performance.now() / 220);
+
+    // 第一遍：基础瓦片
     for (let ty = y0; ty <= y1; ty++) {
       for (let tx = x0; tx <= x1; tx++) {
         const t = this.get(tx, ty);
@@ -267,7 +279,7 @@ const GameMap = {
         if (t === TILE.GRASS) kind = 'grass';
         else if (t === TILE.DIRT) kind = 'dirt';
         else if (t === TILE.PATH) kind = 'path';
-        else if (t === TILE.WATER) { kind = 'water'; v = (Math.floor(performance.now() / 220) + tx) % 4; }
+        else if (t === TILE.WATER) { kind = 'water'; v = (t0 + tx) % 4; }
         else if (t === TILE.WALL) kind = 'wall';
         else if (t === TILE.FLOOR) kind = 'floor';
         else if (t === TILE.DOOR) kind = 'door';
@@ -276,16 +288,50 @@ const GameMap = {
         ctx.drawImage(Pixels.tile(kind, v), tx * TS, ty * TS);
       }
     }
+
+    // 第二遍：地形过渡 + 地表装饰
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const t = this.get(tx, ty);
+        const isWater = t === TILE.WATER;
+        const isLand = !isWater && t !== TILE.WALL && t !== TILE.FLOOR && t !== TILE.DOOR;
+        // 岸线：陆地邻水铺沙，水面邻陆泛沫
+        if (isLand) {
+          const m = this._edgeMask(tx, ty, (n) => n === TILE.WATER);
+          if (m) ctx.drawImage(Pixels.trans('sand', m), tx * TS, ty * TS);
+        } else if (isWater) {
+          const m = this._edgeMask(tx, ty, (n) => n !== TILE.WATER);
+          if (m) ctx.drawImage(Pixels.trans('foam', m), tx * TS, ty * TS);
+        }
+        // 小径/泥土与草地的柔边
+        if (t === TILE.PATH || t === TILE.DIRT) {
+          const m = this._edgeMask(tx, ty, (n) => n === TILE.GRASS);
+          if (m) ctx.drawImage(Pixels.trans('soft', m), tx * TS, ty * TS);
+        }
+        // 草地/泥土/小径上的装饰散布
+        if (t === TILE.GRASS || t === TILE.DIRT || t === TILE.PATH) {
+          const h = (tx * 928371 + ty * 1237) >>> 0;
+          if ((h % 1000) < 95) {
+            const pool = t === TILE.GRASS ? ['tuft', 'tuft', 'flower_r', 'flower_y', 'pebble', 'clover', 'mushroom']
+              : (t === TILE.PATH ? ['pebble', 'pebble'] : ['pebble', 'tuft']);
+            const d = pool[(h >> 3) % pool.length];
+            ctx.drawImage(Pixels.decor(d, (h >> 5) % 3), tx * TS, ty * TS);
+          }
+        }
+      }
+    }
   },
 
   renderObjects(ctx, cam) {
     const TS = 16;
+    ctx.save();
     for (const o of this.objectList) {
       const sx = o.tx * TS, sy = o.ty * TS;
-      if (sx + 20 < cam.x || sx - 20 > cam.x + cam.w || sy + 26 < cam.y || sy - 26 > cam.y + cam.h) continue;
-      if (o.type === 'tree') ctx.drawImage(Pixels.obj('tree', o.variant), sx, sy - 8);
-      else ctx.drawImage(Pixels.obj('rock_big', o.variant), sx, sy);
+      if (sx + 24 < cam.x || sx - 24 > cam.x + cam.w || sy + 30 < cam.y || sy - 30 > cam.y + cam.h) continue;
+      if (o.type === 'tree') ctx.drawImage(Pixels.obj('tree', o.variant), sx - 2, sy - 10);
+      else ctx.drawImage(Pixels.obj('rock_big', o.variant), sx - 1, sy);
     }
+    ctx.restore();
   }
 };
 

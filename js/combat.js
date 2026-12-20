@@ -63,6 +63,16 @@ const Combat = {
       target.kb.y += dy / d * opts.knock;
     }
 
+    // 命中火花（打击反馈）
+    if (opts.type !== 'execute') {
+      const fr = dmg >= 20 ? 2 : 1;
+      for (let i = 0; i < fr; i++)
+        world.fx.push({
+          k: 'sprite', img: Pixels.spark(i), x: target.x, y: target.y - 6,
+          t: i * 0.05, ttl: 0.22, rot: Math.random() * Math.PI * 2, anchor: 'center'
+        });
+    }
+
     // 血花
     const bn = Math.min(6, 2 + (dmg / 8) | 0);
     for (let i = 0; i < bn; i++) {

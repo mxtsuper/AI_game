@@ -52,6 +52,27 @@ html, body {
   image-rendering: crisp-edges;
 }
 
+/* CRT 屏幕质感：扫描线 + 纵向荫罩 + 暗角（覆盖舞台，不拦截鼠标） */
+.crt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 60, 60, 0.035) 0 1px, rgba(60, 255, 120, 0.035) 1px 2px, rgba(60, 60, 255, 0.035) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.42) 100%);
+  mix-blend-mode: multiply;
+  animation: flicker 5.5s steps(60) infinite;
+}
+@keyframes flicker {
+  0%, 96%, 100% { opacity: 1; }
+  97% { opacity: 0.86; }
+  98% { opacity: 0.94; }
+  99% { opacity: 0.8; }
+}
+
+
 /* 通用屏幕层 */
 .screen {
   position: absolute;
@@ -70,17 +91,31 @@ html, body {
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 .panel {
+  position: relative;
   width: min(88%, 640px);
-  background: var(--panel);
+  background:
+    linear-gradient(180deg, #16200f 0%, var(--panel) 60%),
+    var(--panel);
   border: 3px solid var(--line);
   box-shadow:
     0 0 0 3px #0a0f08,
     inset 0 0 0 2px #22301b,
+    inset 0 14px 24px -18px #6f9c5066,
     0 8px 0 #00000055;
   padding: 18px 20px 16px;
   max-height: 96%;
   overflow: auto;
 }
+/* 面板四角装饰铆钉 */
+.panel::before, .panel::after {
+  content: "";
+  position: absolute;
+  width: 12px; height: 12px;
+  border: 2px solid var(--line2);
+  pointer-events: none;
+}
+.panel::before { top: 5px; left: 5px; border-right: 0; border-bottom: 0; }
+.panel::after { bottom: 5px; right: 5px; border-left: 0; border-top: 0; }
 .panel.wide { width: min(94%, 860px); }
 
 .title {
@@ -90,6 +125,11 @@ html, body {
   letter-spacing: .18em;
   color: var(--gold);
   text-shadow: 3px 3px 0 #000, 0 0 18px #b9902055;
+  animation: titleGlow 3.2s ease-in-out infinite;
+}
+@keyframes titleGlow {
+  0%, 100% { text-shadow: 3px 3px 0 #000, 0 0 14px #b9902055; }
+  50% { text-shadow: 3px 3px 0 #000, 0 0 26px #e7c86a99, 0 0 6px #fff2c455; }
 }
 .subtitle {
   margin: 0 0 14px;
@@ -131,17 +171,19 @@ html, body {
   font-size: clamp(10px, 1.65vw, 15px);
   letter-spacing: .12em;
   color: var(--text);
-  background: var(--panel2);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, rgba(0, 0, 0, 0) 2px 4px),
+    var(--panel2);
   border: 2px solid var(--line);
   padding: 9px 14px;
   text-shadow: 1px 1px 0 #000;
-  box-shadow: inset 0 0 0 2px #0e150a, 0 3px 0 #00000066;
-  transition: transform .05s steps(1);
+  box-shadow: inset 0 0 0 2px #0e150a, inset 0 1px 0 #ffffff1a, 0 3px 0 #00000066;
+  transition: transform .05s steps(1), background .08s steps(2);
 }
-.btn:hover { background: #24361c; border-color: var(--line2); color: #fff; }
-.btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #0e150a; }
+.btn:hover { background: #24361c; border-color: var(--line2); color: #fff; box-shadow: inset 0 0 0 2px #0e150a, 0 0 12px #76c44255, 0 3px 0 #00000066; }
+.btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #0e150a, inset 0 2px 6px #00000088; }
 .btn.primary { background: #2c4a1e; border-color: var(--accent); color: #eafbd6; }
-.btn.primary:hover { background: #3a6127; }
+.btn.primary:hover { background: #3a6127; box-shadow: inset 0 0 0 2px #0e150a, 0 0 16px #76c44288, 0 3px 0 #00000066; }
 
 /* 卡片选择 */
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -152,13 +194,14 @@ html, body {
 .card {
   cursor: pointer;
   border: 2px solid var(--line);
-  background: #0e1509;
+  background: linear-gradient(180deg, #101a0a, #0e1509);
   padding: 8px 10px;
   display: flex; align-items: center; gap: 10px;
   color: var(--dim);
+  transition: transform .06s steps(1), border-color .08s steps(2), background .08s steps(2);
 }
-.card:hover { border-color: var(--line2); color: var(--text); }
-.card.sel { border-color: var(--gold); background: #1d2410; color: #fff; box-shadow: inset 0 0 0 2px #3a2d10; }
+.card:hover { border-color: var(--line2); color: var(--text); transform: translateX(2px); background: linear-gradient(180deg, #16210e, #0e1509); }
+.card.sel { border-color: var(--gold); background: linear-gradient(180deg, #232c12, #1d2410); color: #fff; box-shadow: inset 0 0 0 2px #3a2d10, 0 0 14px #e7c86a44; }
 .card canvas { image-rendering: pixelated; background: #060903; border: 1px solid #22301b; }
 .card .cname { font-size: clamp(10px, 1.5vw, 14px); letter-spacing: .06em; color: inherit; }
 .card .ctag { font-size: clamp(7px, 1.1vw, 11px); color: var(--dim); display: block; margin-top: 2px; }
