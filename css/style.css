@@ -7,11 +7,11 @@
   --panel: #121a10;
   --panel2: #1b2a17;
   --line: #3c5a33;
-  --line2: #6f9c50;
-  --text: #cfe6b8;
-  --dim: #86a06f;
+  --line2: #82b25e;
+  --text: #dcefca;
+  --dim: #a9c78f;
   --gold: #e7c86a;
-  --danger: #d0503c;
+  --danger: #e0684f;
   --accent: #76c442;
   --blue: #6db2c9;
   --pink: #d98bb0;
@@ -26,8 +26,8 @@ html, body {
   background: radial-gradient(circle at 50% 20%, #141d10 0%, #050704 75%);
   color: var(--text);
   font-family: "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   overflow: hidden;
   user-select: none;
 }
@@ -52,24 +52,14 @@ html, body {
   image-rendering: crisp-edges;
 }
 
-/* CRT 屏幕质感：扫描线 + 纵向荫罩 + 暗角（覆盖舞台，不拦截鼠标） */
+/* CRT 屏幕质感：仅保留柔和暗角（置于 UI 面板之下；扫描线交由画布原生像素层处理，避免双重条纹干扰视线） */
 .crt {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 20;
-  background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 60, 60, 0.035) 0 1px, rgba(60, 255, 120, 0.035) 1px 2px, rgba(60, 60, 255, 0.035) 2px 3px),
-    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.42) 100%);
+  z-index: 5;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 68%, rgba(0, 0, 0, 0.20) 100%);
   mix-blend-mode: multiply;
-  animation: flicker 5.5s steps(60) infinite;
-}
-@keyframes flicker {
-  0%, 96%, 100% { opacity: 1; }
-  97% { opacity: 0.86; }
-  98% { opacity: 0.94; }
-  99% { opacity: 0.8; }
 }
 
 
@@ -82,8 +72,8 @@ html, body {
   justify-content: center;
   padding: 2.5%;
   background:
-    linear-gradient(rgba(4, 7, 3, 0.82), rgba(4, 7, 3, 0.9)),
-    repeating-linear-gradient(0deg, #0c120a 0 2px, #0a0f08 2px 4px);
+    linear-gradient(rgba(4, 7, 3, 0.42), rgba(4, 7, 3, 0.58)),
+    repeating-linear-gradient(0deg, rgba(12, 18, 10, 0.5) 0 2px, rgba(10, 15, 8, 0.5) 2px 4px);
   z-index: 10;
   animation: fade .18s steps(3);
 }
@@ -136,7 +126,7 @@ html, body {
   text-align: center;
   color: var(--dim);
   letter-spacing: .32em;
-  font-size: clamp(9px, 1.35vw, 13px);
+  font-size: clamp(11px, 1.5vw, 14px);
 }
 .h2 {
   margin: 0 0 12px;
@@ -155,7 +145,7 @@ html, body {
 .meta {
   text-align: center;
   color: var(--dim);
-  font-size: clamp(8px, 1.3vw, 12px);
+  font-size: clamp(10px, 1.4vw, 13px);
   margin: 14px 0 0;
 }
 .meta span { color: var(--gold); }
@@ -203,8 +193,8 @@ html, body {
 .card:hover { border-color: var(--line2); color: var(--text); transform: translateX(2px); background: linear-gradient(180deg, #16210e, #0e1509); }
 .card.sel { border-color: var(--gold); background: linear-gradient(180deg, #232c12, #1d2410); color: #fff; box-shadow: inset 0 0 0 2px #3a2d10, 0 0 14px #e7c86a44; }
 .card canvas { image-rendering: pixelated; background: #060903; border: 1px solid #22301b; }
-.card .cname { font-size: clamp(10px, 1.5vw, 14px); letter-spacing: .06em; color: inherit; }
-.card .ctag { font-size: clamp(7px, 1.1vw, 11px); color: var(--dim); display: block; margin-top: 2px; }
+.card .cname { font-size: clamp(11px, 1.6vw, 15px); letter-spacing: .06em; color: inherit; }
+.card .ctag { font-size: clamp(9px, 1.2vw, 12px); color: var(--dim); display: block; margin-top: 2px; }
 .card.sel .ctag { color: var(--gold); }
 
 .detail {
@@ -212,9 +202,9 @@ html, body {
   border: 2px dashed var(--line);
   background: #0a1108;
   padding: 10px 12px;
-  font-size: clamp(8px, 1.35vw, 12.5px);
+  font-size: clamp(10px, 1.45vw, 13.5px);
   line-height: 1.7;
-  color: var(--dim);
+  color: var(--text);
   min-height: 64px;
 }
 .detail b { color: var(--gold); }
@@ -227,7 +217,7 @@ html, body {
 .bar > i { display: block; height: 100%; width: 0%; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, #4d8a2c 8px 16px); }
 .logs {
   list-style: none; margin: 0; padding: 0;
-  font-size: clamp(8px, 1.3vw, 12px); color: var(--dim);
+  font-size: clamp(10px, 1.4vw, 13px); color: var(--text);
   height: 118px; overflow: hidden;
 }
 .logs li { padding: 1px 0; }
@@ -236,7 +226,7 @@ html, body {
 /* 结算 */
 .result-grid {
   display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
-  font-size: clamp(9px, 1.5vw, 14px);
+  font-size: clamp(11px, 1.6vw, 15px);
   border: 2px dashed var(--line); background: #0a1108; padding: 12px;
 }
 .result-grid .v { color: var(--gold); text-align: right; }
@@ -246,7 +236,7 @@ html, body {
 /* 帮助 */
 .help-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
-  font-size: clamp(8px, 1.35vw, 12.5px); color: var(--dim); line-height: 1.7;
+  font-size: clamp(10px, 1.45vw, 13.5px); color: var(--text); line-height: 1.7;
 }
 .help-grid b { color: var(--gold); }
 

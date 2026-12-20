@@ -128,7 +128,7 @@ const CONFIG = {
     hp: '#d0503c', hpBg: '#3a1512',
     stamina: '#e7c86a', staminaBg: '#3a3215',
     skill: '#6db2c9', skillReady: '#76c442',
-    text: '#cfe6b8', dim: '#86a06f', gold: '#e7c86a',
-    danger: '#d0503c', panel: '#0b1109', line: '#3c5a33'
+    text: '#e2f2d2', dim: '#aacb90', gold: '#f0d477',
+    danger: '#e6684f', panel: '#0b1109', line: '#3c5a33'
   }
 };

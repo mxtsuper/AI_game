@@ -21,16 +21,16 @@ const Game = {
     requestAnimationFrame((t) => this.loop(t));
   },
 
-  // 预生成氛围层：扫描线 + 暗角（每帧整屏叠加，营造 CRT 复古观感）
+  // 预生成氛围层：轻扫描线 + 柔和暗角（每帧整屏叠加，营造 CRT 复古观感）
   buildOverlay() {
     const W = CONFIG.Render.W, H = CONFIG.Render.H;
     const c = Pixels.nc(W, H), g = c.getContext('2d');
-    g.fillStyle = 'rgba(0,0,0,0.10)';
-    for (let y = 0; y < H; y += 2) g.fillRect(0, y, W, 1);
-    const rg = g.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.82);
+    g.fillStyle = 'rgba(0,0,0,0.055)';
+    for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+    const rg = g.createRadialGradient(W / 2, H / 2, H * 0.44, W / 2, H / 2, H * 0.92);
     rg.addColorStop(0, 'rgba(0,0,0,0)');
-    rg.addColorStop(0.7, 'rgba(4,9,6,0.34)');
-    rg.addColorStop(1, 'rgba(3,6,4,0.66)');
+    rg.addColorStop(0.7, 'rgba(4,9,6,0.16)');
+    rg.addColorStop(1, 'rgba(3,6,4,0.40)');
     g.fillStyle = rg; g.fillRect(0, 0, W, H);
     this.overlay = c;
   },
@@ -274,18 +274,18 @@ const Game = {
   drawMenuBg(ctx) {
     const W = CONFIG.Render.W, H = CONFIG.Render.H, t = performance.now() / 1000;
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#0b1712');
-    g.addColorStop(0.5, '#15271a');
-    g.addColorStop(1, '#223a22');
+    g.addColorStop(0, '#14241a');
+    g.addColorStop(0.5, '#22391f');
+    g.addColorStop(1, '#33512f');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     // 月光
-    const mg = ctx.createRadialGradient(W * 0.72, H * 0.26, 3, W * 0.72, H * 0.26, 110);
-    mg.addColorStop(0, 'rgba(206,232,184,0.22)');
-    mg.addColorStop(1, 'rgba(206,232,184,0)');
+    const mg = ctx.createRadialGradient(W * 0.72, H * 0.26, 3, W * 0.72, H * 0.26, 120);
+    mg.addColorStop(0, 'rgba(214,238,196,0.34)');
+    mg.addColorStop(1, 'rgba(214,238,196,0)');
     ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
-    Pixels.px(ctx, W * 0.72 - 7, H * 0.26 - 7, 14, 14, 'rgba(224,240,206,0.85)');
-    Pixels.px(ctx, W * 0.72 - 4, H * 0.26 - 8, 12, 16, 'rgba(180,210,164,0.30)');
+    Pixels.px(ctx, W * 0.72 - 7, H * 0.26 - 7, 14, 14, 'rgba(232,246,214,0.92)');
+    Pixels.px(ctx, W * 0.72 - 4, H * 0.26 - 8, 12, 16, 'rgba(190,218,172,0.32)');
 
     // 星点 / 萤火（闪烁）
     for (let i = 0; i < 46; i++) {
@@ -295,22 +295,22 @@ const Game = {
     }
 
     // 远山
-    ctx.fillStyle = '#132018';
+    ctx.fillStyle = '#203524';
     for (let x = 0; x < W; x++) {
       const y = H * 0.55 - Math.sin(x * 0.014) * 16 - Math.sin(x * 0.045 + 1.3) * 8;
       ctx.fillRect(x, y, 1, H * 0.7 - y);
     }
     // 近树林剪影
-    ctx.fillStyle = '#0c1710';
+    ctx.fillStyle = '#152a1c';
     for (let x = 0; x < W; x += 3) {
       const hh = 10 + Math.abs(Math.sin(x * 0.09 + 2.1)) * 22;
       const y = H * 0.72 - hh;
       ctx.fillRect(x, y, 3, H * 0.72 - y + 4);
     }
     // 地面
-    ctx.fillStyle = '#0a140d';
+    ctx.fillStyle = '#122417';
     ctx.fillRect(0, H * 0.72, W, H * 0.28);
-    ctx.fillStyle = 'rgba(60,110,60,0.18)';
+    ctx.fillStyle = 'rgba(96,152,88,0.28)';
     ctx.fillRect(0, H * 0.72, W, 2);
 
     // 飘动的浮尘
